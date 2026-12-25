@@ -4,7 +4,7 @@ This manual uses ASD-STE100 Simplified Technical English.
 
 ## Purpose
 
-This editor draws the schematic block of one device. A block has pins on four sides. Each pin has a side, a direction, a signal format and a connector. No device is built into the source. Devices come from the BIM library, a file or the bus.
+This editor draws the schematic block of one device. A block has pins on four sides. Each pin has a side, a direction, a signal format and a connector. The source contains no built-in device. Devices come from the BIM library, a file or the bus.
 
 ## Before you start
 
