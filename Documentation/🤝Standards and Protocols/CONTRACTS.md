@@ -143,3 +143,62 @@ The copies are generated. Do not edit them here. The source is `shared/` in the 
 ## Launcher entry and tests
 
 `display.json` names the launcher entry. `npm test` runs `node --test` (`package.json`).
+
+## Audit additions
+
+### Block `schematic_block`
+
+| Field | Content | Kept at |
+|---|---|---|
+| Keys | `type, id, name, displayName, make, model, kind, ru, width, height, source, ports, identity?, bimId?, bimRef?, timestamp` | `js/blockModel.js:150` |
+| `ports[]` | `id, label, side` (`left`, `right`, `top`, `bottom`), `dir` (`In`, `Out`, `Bidi`), `format, connector, color` | `js/blockModel.js:45` |
+| `source` values | `custom`, `discovered`, `library`, `interpreted` | `js/blockModel.js:17`, `js/blockHost.js:78` |
+| `identity` | `{id, mac, serial}` of a discovered device, never an IP | `js/blockHost.js:79` |
+| Save meta | `{blockName, title, filename: block_<name in lower case>}` | `js/blockHost.js:16` |
+| `kind` words | `Audio DSP`, `Network Switch`, `Video Matrix`, `Stage Box`, `Power Amplifier`, `Wireless Mic Rx`, `Audio Interface`, `Test Instrument`, `Source / Player`, `Studio Monitor`, `Custom Device` | `js/deviceCatalog.js:21` |
+
+### Input that the interpreter accepts
+
+A CAD block with `inputs`, `outputs`, `connections`, `routes`, `cables`, `pins`, or without `ports`, goes to `interpretToBlock` (`js/blockBuddyApp.js:539`).
+
+| Kind | Keys | Kept at |
+|---|---|---|
+| Name and maker | `name, device, device_name, id, title, label`; `make, manufacturer, vendor, brand`; `model, model_number`; `kind, category, type`; `ru` | `js/universalBlockInterpreter.js:38` |
+| Ports | `ports`, `pins` | `js/universalBlockInterpreter.js:83` |
+| Inputs, outputs | `inputs/input/in/ins/sources`; `outputs/output/out/outs/destinations/sinks` | `js/universalBlockInterpreter.js:94` |
+| Connections | `connections/routes/links/cables/wires`: strings split at `->`, `=>`, `--` or the letters `to`; objects with `from/from_port/source`, `to/to_port/destination/dest`, `signal/format/type` | `js/universalBlockInterpreter.js:124` |
+| Other | `channels` (number), `control/bus/network/clocks/sync`, `power/mains/supply/voltages` | `js/universalBlockInterpreter.js:159` |
+| Text | one `Name, Type` line for each port; `#` and `//` lines are comments; a type with `out` or `dest` is an output | `js/universalBlockInterpreter.js:268` |
+
+The split at the letters `to` also cuts a name that contains them.
+
+### BIM part to block (`apk.bim.part/1`)
+
+Fields read: `id, name, manufacturer, model, category, physical.rack_units, ref, ports[{group, terminal, labels, count, side, domain, signal, connector}]`. A port group shows 32 pins at most and the last label says how many more (`js/bimPart.js:32`, `js/bimPart.js:22`).
+
+### IFC written and read
+
+| Item | Content | Kept at |
+|---|---|---|
+| Spine | `IfcProject`, `IfcSite`, `IfcBuilding`, `IfcBuildingStorey` "Blocks"; millimetre | `js/blockIfc.js:153` |
+| Device | one occurrence, typed by the BIM part (`ifcGuid('part', id)`) or by its own type; class from `KIND_IFC` | `js/blockIfc.js:45`, `js/blockIfc.js:189` |
+| Sets | `Pset_ManufacturerTypeInformation`, `APK_Part`, `APK_AVDevice.RackUnits`, `APK_Block` (`Kind, Mount, SymbolWidth, SymbolHeight, Source, ThingId, BimRef`), `APK_Identity`, `Pset_ManufacturerOccurrence.SerialNumber` | `js/blockIfc.js:220` |
+| Pins | `IfcDistributionPort` in block order; `Pset_DistributionPortCommon`, `Pset_DistributionPortTypeCable`, `APK_Terminal` (`TerminalId, Connector, SymbolSide, SymbolColour`) | `js/blockIfc.js:232` |
+| Read rule | the element with `APK_Block`, else the first element with ports | `js/blockIfc.js:285` |
+
+### Page, storage and files
+
+| Item | Value | Kept at |
+|---|---|---|
+| Table id | `blockbuddy-ports` | `js/blockBuddyApp.js:808` |
+| Global | `window.blockBuddyApp` | `js/blockBuddyApp.js:910` |
+| Open accepts | `.json, .txt, .csv, .sch, .ifc`; a drop also takes a BIM part | `js/blockBuddyApp.js:878`, `js/blockBuddyApp.js:406` |
+| SVG symbol ids | `cad-icon-<connector in lower case>` | `js/blockBuddyApp.js:716`, `js/cadConnectorSymbols.js:22` |
+
+`js/blockApp.js` holds a second, smaller `BlockDefinitionModel` (ports with side `input`, `output`, `control`, `power`). Only `tests/block.test.mjs` imports it.
+
+## Audit coverage
+
+Read in full: `js/blockBuddyApp.js`, `js/blockModel.js`, `js/blockHost.js`, `js/blockApp.js`, `js/vocabulary.js`, `js/blockIfc.js`, `js/bimPart.js`, `js/deviceCatalog.js`, `js/universalBlockInterpreter.js`, `js/bimLibrary.js` (same bytes, read in EDITORS.BOM), `config/discovery.json`.
+Read in part: `index.html` (body to the preset buttons), `js/cadConnectorSymbols.js` (head, two symbols, export list; the rest is SVG art), `config/vocabulary.json` (first 2.5 kB).
+Not read: `css/theme.css`, `scripts/vendor-ifc.mjs` (same bytes, read in EDITORS.AdapterBuddy), `display.json`, `package.json`, `README.md`, `tests/`, `vendor/`.
